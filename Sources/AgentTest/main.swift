@@ -163,28 +163,28 @@ final class SidebarView: NSView {
         bgPath.stroke()
 
         // 顶部：头像占位圆圈 + Agent
-        let avatarRect = rectFromTop(x: 8, top: 16, w: 28, h: 28)
+        let avatarRect = rectFromTop(x: width / 2 - 14, top: 14, w: 28, h: 28)
         let avatarPath = NSBezierPath(ovalIn: avatarRect)
         NSColor(calibratedRed: 0.95, green: 0.55, blue: 0.25, alpha: 1).setFill()
         avatarPath.fill()
-        drawCentered("A", in: rectFromTop(x: 8, top: 21, w: 28, h: 20),
+        drawCentered("A", in: rectFromTop(x: width / 2 - 14, top: 19, w: 28, h: 20),
                      font: NSFont.boldSystemFont(ofSize: 15),
                      color: NSColor.white)
-        drawLeft("Agent", in: rectFromTop(x: 40, top: 23, w: max(10, width - 42), h: 22),
-                 font: NSFont.systemFont(ofSize: 13, weight: .semibold),
+        drawCentered("Agent", in: rectFromTop(x: 0, top: 46, w: width, h: 20),
+                 font: NSFont.systemFont(ofSize: 12, weight: .semibold),
                  color: NSColor.white)
 
         // AI 卡片
         let visible = c.visibleApps
         for (row, item) in visible.enumerated() {
             let isDragging = (mouseDownZone == "handle" && item.entry.label == mouseDownLabel && didDrag)
-            var cardTop = 70 + CGFloat(row) * 84
+            var cardTop = 78 + CGFloat(row) * 60
             if isDragging {
                 cardTop += dragOffsetTop
             }
             let isSelected = (c.selectedLabel == item.entry.label && !c.selectionCleared)
 
-            let cardRect = rectFromTop(x: 6, top: cardTop, w: width - 12, h: 76)
+            let cardRect = rectFromTop(x: 6, top: cardTop, w: width - 12, h: 52)
             let cardPath = NSBezierPath(roundedRect: cardRect, xRadius: 14, yRadius: 14)
             if isDragging {
                 NSColor(calibratedRed: 0.95, green: 0.55, blue: 0.15, alpha: 1).setFill()
@@ -203,7 +203,7 @@ final class SidebarView: NSView {
             cardPath.stroke()
 
             // 图标（上）
-            let iconRect = rectFromTop(x: width / 2 - 14, top: cardTop + 6, w: 28, h: 28)
+            let iconRect = rectFromTop(x: width / 2 - 12, top: cardTop + 4, w: 24, h: 24)
             if let icon = item.app.icon {
                 icon.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
             } else {
@@ -216,30 +216,27 @@ final class SidebarView: NSView {
                              color: NSColor.white)
             }
 
-            // 运行中绿点（图标右下角）
-            let dotRect = rectFromTop(x: width / 2 + 6, top: cardTop + 26, w: 11, h: 11)
+            // 绿点只在当前打开的 AI 上（图标右下角）
+            if isSelected {
+            let dotRect = rectFromTop(x: width / 2 + 4, top: cardTop + 20, w: 11, h: 11)
             let dotPath = NSBezierPath(ovalIn: dotRect)
             NSColor(calibratedRed: 0.20, green: 0.85, blue: 0.45, alpha: 1).setFill()
             dotPath.fill()
             NSColor(calibratedRed: 0.07, green: 0.08, blue: 0.11, alpha: 1).setStroke()
             dotPath.lineWidth = 2
             dotPath.stroke()
+            }
 
             // 名字（底部居中）
             drawCentered(item.entry.label,
-                         in: rectFromTop(x: 4, top: cardTop + 38, w: width - 8, h: 18),
-                         font: NSFont.systemFont(ofSize: 11),
+                         in: rectFromTop(x: 0, top: cardTop + 30, w: width, h: 18),
+                         font: NSFont.systemFont(ofSize: 10),
                          color: NSColor.white)
 
-            // 运行中
-            drawCentered("运行中",
-                         in: rectFromTop(x: 6, top: cardTop + 58, w: width - 12, h: 14),
-                         font: NSFont.systemFont(ofSize: 10),
-                         color: NSColor(calibratedWhite: 1, alpha: isSelected ? 0.85 : 0.45))
 
             // ≡ 拖动手柄（右侧）
             drawCentered("≡",
-                         in: rectFromTop(x: width - 24, top: cardTop + 24, w: 18, h: 22),
+                         in: rectFromTop(x: width - 20, top: cardTop + 2, w: 14, h: 18),
                          font: NSFont.systemFont(ofSize: 16),
                          color: NSColor(calibratedWhite: 1, alpha: 0.45))
         }
@@ -300,7 +297,7 @@ final class SidebarView: NSView {
             return
         }
 
-        let row = Int((top - 70) / 84)
+        let row = Int((top - 78) / 60)
         let visible = c.visibleApps
         guard row >= 0, row < visible.count else {
             mouseDownZone = "none"
@@ -344,8 +341,8 @@ final class SidebarView: NSView {
             // 实时换位
             let visible = c.visibleApps
             if dragCurrentRow >= 0, visible.count > 1 {
-                let baseTop = 70 + CGFloat(dragStartRow) * 84
-                var targetRow = Int(((baseTop + dyTop - 70) / 84).rounded())
+                let baseTop = 78 + CGFloat(dragStartRow) * 60
+                var targetRow = Int(((baseTop + dyTop - 78) / 60).rounded())
                 targetRow = min(visible.count - 1, max(0, targetRow))
                 if targetRow != dragCurrentRow {
                     c.moveVisibleApp(label: label, toVisibleRow: targetRow)
@@ -399,7 +396,7 @@ final class AgentController: NSObject {
     var visibleApps: [VisibleApp] = []
     var selectedLabel: String?
     var selectionCleared: Bool = false
-    var sidebarWidth: CGFloat = 88
+    var sidebarWidth: CGFloat = 76
 
     private var panel: SidebarPanel?
     private var sidebarView: SidebarView?
@@ -477,7 +474,7 @@ final class AgentController: NSObject {
             let w = defaults.double(forKey: "agentSidebarWidth")
             sidebarWidth = min(220, max(72, CGFloat(w)))
         } else {
-            sidebarWidth = 88
+            sidebarWidth = 76
         }
 
         if let arr = defaults.array(forKey: "agentUnifiedFrame") as? [Double], arr.count == 4 {
@@ -513,7 +510,7 @@ final class AgentController: NSObject {
     // MARK: 面板与菜单栏
 
     private func panelHeight() -> CGFloat {
-        return 70 + CGFloat(max(visibleApps.count, 0)) * 84 + 8
+        return 78 + CGFloat(max(visibleApps.count, 0)) * 60 + 8
     }
 
     private func shownFrame() -> NSRect {
